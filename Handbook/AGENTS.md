@@ -1,0 +1,3 @@
+# Handbook contributor instructions
+
+Follow the parent repository's AGENTS.md. Treat this directory as a learning resource and write professional English. Explain mechanisms, decisions, limitations, and practical use; link primary sources and official documentation. Distinguish measured observations from hypotheses and never invent results. Keep secrets out of examples and use uv for Python dependency commands. Maintain the numbered modules and include exercises for learning. Do not add notebooks, experiments, benchmarks, or production applications unless the user requests them. Do not commit or push without permission.
