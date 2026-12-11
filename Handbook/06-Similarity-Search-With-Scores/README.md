@@ -2,7 +2,7 @@
 
 ## Contents
 
-- [What does a score mean?](#what-does-a-score-mean)
+- [What is similarity search?](#what-is-similarity-search)
 - [Mathematical foundations](#mathematical-foundations)
 - [Distance metrics](#distance-metrics)
 - [Choosing a metric](#choosing-a-metric)
@@ -12,13 +12,11 @@
 - [Thresholds and common mistakes](#thresholds-and-common-mistakes)
 - [Exercises and references](#exercises-and-references)
 
-## What does a score mean?
+## What is similarity search?
 
 Similarity search embeds a question, compares its vector with indexed document vectors, and returns the nearest candidates. A score describes the relationship between a query and a candidate **according to a specific metric and implementation**. It does not establish that a document answers the question, nor is it a probability that a generated answer is correct.
 
 More generally, similarity search finds items resembling a query item: examples include related documents, movie recommendations, image retrieval, and biometric matching. The representation and metric must suit the task; a text embedding is only one possible representation.
-
-The supplied [Cognitive Class source text](cognitiveclass-source.md), attributed there to Wojciech “Victor” Fulmyk and described as Apache 2.0 licensed, is preserved alongside this guide. Its pasted version omits the original diagrams and equations. The explanations below restore the underlying mathematics with new examples; they also correct an inconsistency in the pasted description of negative dot product.
 
 Some APIs return **similarity**, where higher is better. Others return **distance**, where lower is better. Do not infer direction from a method named “with score”; inspect the implementation's documentation and the collection metric.
 
@@ -52,6 +50,22 @@ For vectors $q$ and $x$:
 | Chroma inner-product distance | $1 - q \cdot x$ | Smaller is closer by this definition; magnitude affects the result |
 
 Cosine similarity is undefined for a zero vector. For normalized nonzero vectors, dot product equals cosine similarity and squared L2 equals $2-2\cos(q,x)$; the rankings agree, although the numbers differ. Without normalization, magnitudes affect L2 and inner product. Chroma uses the distance associated with the collection's configured space; see [configuration](https://docs.trychroma.com/docs/collections/configure).
+
+### Euclidean distance (L2)
+
+**Definition:** Euclidean distance is the straight-line distance between two points. For vectors $a$ and $b$, it is $d(a,b)=\sqrt{\sum_i(a_i-b_i)^2}$. A distance of zero means the vectors are identical; larger values mean they are farther apart. Both direction and magnitude affect the result. Use it when geometric separation and scale are meaningful. Chroma's `l2` setting returns the **squared** distance, so it omits the square root; the ordering is the same, but the numbers differ.
+
+### Dot product (inner product)
+
+**Definition:** The dot product multiplies corresponding vector components and adds them: $a\cdot b=\sum_i a_i b_i$. It reflects both direction and magnitude. When searching for maximum inner product, a larger result ranks higher, but vector lengths can affect that ranking. It is useful when an embedding model was trained for inner-product retrieval. Some systems return a distance derived from the dot product instead, so check the API's definition.
+
+### Cosine similarity and cosine distance
+
+**Definition:** Cosine similarity measures directional alignment: $\cos(a,b)=\frac{a\cdot b}{\|a\|\|b\|}$ for nonzero vectors. Values range from -1 to 1; a larger value indicates a smaller angle. Cosine distance is $1-\cos(a,b)$, so a smaller value indicates closer directions. Cosine ignores positive changes in vector scale. It is common for semantic search when the embedding model recommends it, though similarity alone does not guarantee that a passage answers a question.
+
+### Normalization
+
+**Definition:** L2 normalization divides a nonzero vector by its length, producing a unit vector. For unit vectors, the dot product equals cosine similarity. Normalize only when compatible with the model and retrieval task: removing magnitude can discard information a model was trained to use.
 
 ### Worked example
 
