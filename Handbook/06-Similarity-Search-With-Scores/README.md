@@ -3,7 +3,10 @@
 ## Contents
 
 - [What does a score mean?](#what-does-a-score-mean)
+- [Mathematical foundations](#mathematical-foundations)
 - [Distance metrics](#distance-metrics)
+- [Choosing a metric](#choosing-a-metric)
+- [Hands-on Python file](#hands-on-python-file)
 - [Similarity search in Chroma](#similarity-search-in-chroma)
 - [Using LangChain](#using-langchain)
 - [Thresholds and common mistakes](#thresholds-and-common-mistakes)
@@ -12,6 +15,10 @@
 ## What does a score mean?
 
 Similarity search embeds a question, compares its vector with indexed document vectors, and returns the nearest candidates. A score describes the relationship between a query and a candidate **according to a specific metric and implementation**. It does not establish that a document answers the question, nor is it a probability that a generated answer is correct.
+
+More generally, similarity search finds items resembling a query item: examples include related documents, movie recommendations, image retrieval, and biometric matching. The representation and metric must suit the task; a text embedding is only one possible representation.
+
+The supplied [Cognitive Class source text](cognitiveclass-source.md), attributed there to Wojciech “Victor” Fulmyk and described as Apache 2.0 licensed, is preserved alongside this guide. Its pasted version omits the original diagrams and equations. The explanations below restore the underlying mathematics with new examples; they also correct an inconsistency in the pasted description of negative dot product.
 
 Some APIs return **similarity**, where higher is better. Others return **distance**, where lower is better. Do not infer direction from a method named “with score”; inspect the implementation's documentation and the collection metric.
 
@@ -25,6 +32,14 @@ flowchart LR
     F --> C[Context for generation]
 ```
 
+## Mathematical foundations
+
+A **vector** is an ordered list of numbers. In geometry, a vector can be pictured as an arrow with direction and length. For $a=(3,4)$ its Euclidean length, or L2 norm, is $\|a\|=\sqrt{3^2+4^2}=5$. More generally, $\|a\|=\sqrt{\sum_i a_i^2}$.
+
+For an angle $\theta$ in a right triangle, $\cos\theta$ is the adjacent side divided by the hypotenuse. Between two nonzero vectors, cosine describes their directional alignment: 1 means the same direction, 0 means perpendicular, and -1 means opposite directions. The **dot product** is $a\cdot b=\sum_i a_i b_i=\|a\|\|b\|\cos\theta$. Geometrically, this multiplies one vector's length by the signed projection of the other onto it.
+
+An embedding is also a vector, but its coordinates are learned features. Do not assume its length means confidence, popularity, or importance: any such interpretation depends on the particular model and its training.
+
 ## Distance metrics
 
 For vectors $q$ and $x$:
@@ -37,6 +52,35 @@ For vectors $q$ and $x$:
 | Chroma inner-product distance | $1 - q \cdot x$ | Smaller is closer by this definition; magnitude affects the result |
 
 Cosine similarity is undefined for a zero vector. For normalized nonzero vectors, dot product equals cosine similarity and squared L2 equals $2-2\cos(q,x)$; the rankings agree, although the numbers differ. Without normalization, magnitudes affect L2 and inner product. Chroma uses the distance associated with the collection's configured space; see [configuration](https://docs.trychroma.com/docs/collections/configure).
+
+### Worked example
+
+Let $a=(3,4)$ and $b=(0,4)$. Their lengths are 5 and 4. Their dot product is $3(0)+4(4)=16$, so cosine similarity is $16/(5\cdot4)=0.8$, and cosine distance is $0.2$. Euclidean distance is $\sqrt{(3-0)^2+(4-4)^2}=3$; **squared** Euclidean distance is 9. These are hand-calculated illustrations, not results from an embedding model.
+
+To normalize $a$, divide each coordinate by its norm: $a/\|a\|=(0.6,0.8)$. The normalized $b$ is $(0,1)$; their dot product is $0.8$, the same as the cosine similarity. Positive scaling of a nonzero vector leaves cosine unchanged; negative scaling reverses its direction and changes the sign.
+
+Raw dot product is a similarity: higher values rank closer when maximum inner product is the objective. Negating it creates a distance-like ranking value where **smaller** is closer. Chroma instead reports inner-product distance as $1-a\cdot b$; it has the same ordering as the negative dot product but different values. Neither transformation makes it a probability or necessarily a mathematical metric.
+
+## Choosing a metric
+
+| Metric | What matters | Typical consideration |
+| --- | --- | --- |
+| Euclidean / squared L2 | Direction and magnitude | Useful when geometric separation and scale matter; Chroma reports squared L2. |
+| Dot product | Direction and magnitude | Useful when the embedding model is trained for maximum inner product; inspect how magnitude is used. |
+| Cosine | Direction, ignoring positive scale | Common for semantic embeddings when the model recommends cosine. |
+
+Follow the embedding model's recommended metric and preprocessing. Normalization can make dot product equivalent to cosine for nonzero vectors, but it can discard meaningful magnitude when a model relies on it. In high-dimensional spaces distance distributions can become less discriminative; no metric universally fixes this, so assess retrieval on representative data. Similarity and distance thresholds depend on the model, metric, and data.
+
+## Hands-on Python file
+
+Run [similarity_search.py](similarity_search.py) from the repository root. It builds a temporary in-memory Chroma collection with LangChain and prints documents and cosine distances. No database files or API keys are required. The local embedding model is downloaded on first use, requiring network access.
+
+```sh
+uv add langchain-chroma langchain-huggingface sentence-transformers
+uv run python "Handbook/06-Similarity-Search-With-Scores/similarity_search.py"
+```
+
+The script is standalone; it does not need module 05's persisted database. It shows both ordinary similarity search and search with scores, plus a metadata-filtered search. Read the comments to follow the indexing and query steps.
 
 This dependency-free numerical example illustrates the formulas, not semantic embeddings:
 
