@@ -20,7 +20,8 @@ RAG-Engineering Handbook/
 ├── 03-Chunking-Strategies/README.md
 ├── 04-Embedding-Dimensions/README.md
 ├── 05-Chroma-Vector-Database/README.md
-└── 06-Similarity-Search-With-Scores/README.md
+├── 06-Similarity-Search-With-Scores/README.md
+└── 07-Retrievers/README.md
 ```
 
 1. [RAG Fundamentals](01-RAG-Fundamentals/README.md): architecture, trade-offs, and an end-to-end example.
@@ -29,6 +30,7 @@ RAG-Engineering Handbook/
 4. [Embedding Dimensions](04-Embedding-Dimensions/README.md): vector representations and dimensionality.
 5. [Chroma Vector Database](05-Chroma-Vector-Database/README.md): build and query a local persistent collection.
 6. [Similarity Search with Scores](06-Similarity-Search-With-Scores/README.md): interpret distances and apply score-based filtering.
+7. [Retrievers](07-Retrievers/README.md): retrieval strategies, LangChain, and LlamaIndex.
 
 ## Technologies
 

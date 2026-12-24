@@ -10,6 +10,8 @@
 - [Reranking](#reranking)
 - [Maximum marginal relevance](#maximum-marginal-relevance)
 - [Other retrieval techniques](#other-retrieval-techniques)
+- [LangChain retrievers](#langchain-retrievers)
+- [Advanced LlamaIndex retrievers](#advanced-llamaindex-retrievers)
 - [Comparison and selection](#comparison-and-selection)
 - [LangChain and LlamaIndex examples](#langchain-and-llamaindex-examples)
 - [Evaluation and practical considerations](#evaluation-and-practical-considerations)
@@ -125,6 +127,45 @@ Some retrieval models retain multiple vectors per document, such as one vector p
 
 Add concise document context to a chunk's indexed representation so that an otherwise ambiguous passage can be found. For example, a heading or generated description may identify the document and subject. Context can also be stored as metadata, although metadata is not necessarily embedded. Generated context may be wrong and should be distinguished from original evidence. This is an indexing/representation choice that can support retrieval, not a standalone boundary rule.
 
+## LangChain retrievers
+
+The [LangChain notebook](langchain_retrievers.ipynb) creates sample documents, splits them, builds local embeddings, and demonstrates these retrievers:
+
+- **Vector-store-backed:** `as_retriever()` converts vector search into a query-to-documents interface. It is a simple semantic baseline; `k` controls the number of results requested.
+- **Multi-query:** An LLM generates alternate queries, a base retriever searches each, and `MultiQueryRetriever` returns their unique union. This can address wording differences, but adds calls and can introduce irrelevant variants. `include_original=True` also searches the original question.
+- **Self-query:** An LLM constructs a semantic query and structured filters from a natural-language question and a metadata schema. A backend translator turns the filters into vector-store search parameters. Check the generated constraints: they can be wrong and must not replace access controls.
+- **Parent-document:** The retriever indexes small child chunks and returns their larger stored parents. This retains surrounding context while using focused matching; it requires linked child and parent stores and can increase prompt size.
+
+Multi-query and self-query need an LLM; the notebook includes optional IBM watsonx.ai setup. The demonstrated classic self-query integration uses a translator from the sunset `langchain-community` package, so treat it as a learning example and review maintenance status before production use.
+
+## Advanced LlamaIndex retrievers
+
+The [LlamaIndex notebook](llamaindex_retrievers.ipynb) walks through these techniques with a small example corpus. These are complementary building blocks: an index stores a representation or node structure, and a retriever uses that structure to select evidence.
+
+### Vector index retriever
+
+`VectorStoreIndex` embeds nodes and searches for vectors close to the query. `similarity_top_k` controls the number of nodes requested. It works well as a semantic baseline but can miss an exact identifier or retrieve related text that does not answer the question. Index and query must use compatible embeddings.
+
+### BM25 retriever
+
+`BM25Retriever` builds a lexical index and ranks nodes by term statistics. Its tokenizer and stemming settings determine how text and identifiers are matched. This is useful for rare terms and codes; it can miss synonyms. Its scores are not directly comparable to dense similarity scores.
+
+### Document Summary Index retrievers
+
+`DocumentSummaryIndex` creates a summary for each source document and links summaries to their source nodes. A summary retriever selects documents using either summary embeddings or an LLM, then returns nodes from selected documents. The index needs an LLM to generate summaries, and LLM-based selection needs further LLM calls. This approach helps document-level routing but can miss details omitted from summaries and return more context than needed.
+
+### Auto Merging Retriever
+
+A hierarchical parser creates parents and children. Index leaf nodes and place the hierarchy in a document store. After initial retrieval, `AutoMergingRetriever` can replace sufficiently represented sibling nodes with their parent, recursively. `simple_ratio_thresh` controls the fraction of children required; a tiny corpus or query may not trigger a merge. This preserves context at the cost of more returned text and requires parent relationships to be present in the docstore.
+
+### Recursive Retriever
+
+`RecursiveRetriever` follows an `IndexNode` reference to a target node, retriever, or query engine. A short reference can lead to a larger source passage or a specialized retriever. IDs and object mappings must resolve correctly; extra lookups and incorrect references add complexity. This is distinct from auto-merging, which groups related siblings into parents.
+
+### QueryFusion Retriever
+
+`QueryFusionRetriever` can retrieve across several retrievers and combine results using methods such as reciprocal-rank fusion. With `num_queries=1`, it searches with the original query only; setting a larger value uses an LLM to generate alternatives. Query expansion can improve coverage but adds cost and may introduce query drift. Fusion cannot recover evidence that no underlying retrieval call returned.
+
 ## Comparison and selection
 
 | Technique | Main signal or role | Best starting use | Key trade-off |
@@ -141,6 +182,8 @@ Add concise document context to a chunk's indexed representation so that an othe
 Begin with a simple lexical or dense baseline suited to the corpus. Add hybrid search, reranking, or expansion when a specific observed failure warrants it. $k$ controls the number of returned results; more can improve coverage but also add noise and consume context. Candidate-pool size, chunk size, filters, and context budget interact.
 
 ## LangChain and LlamaIndex examples
+
+Start with the [LangChain notebook](langchain_retrievers.ipynb) or the [advanced LlamaIndex notebook](llamaindex_retrievers.ipynb). Each notebook includes environment setup and explanations alongside the code. The LlamaIndex notebook also describes optional IBM watsonx.ai integration for summary generation and multi-query expansion.
 
 The scripts use small, overlapping sample corpora and run retrieval locally; the LlamaIndex example adds an error-code passage. They are learning demonstrations, not measured comparisons; no API key or LLM is required. The first run downloads `sentence-transformers/all-MiniLM-L6-v2` from Hugging Face and needs network access and disk space. Later runs may use the model cache. The examples index text in memory and do not create a persistent vector database.
 
